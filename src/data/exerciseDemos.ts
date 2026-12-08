@@ -15,8 +15,9 @@
  * Détail des modifications : public/demos/LICENCE.txt.
  *
  * Chaque correspondance a été vérifiée visuellement ; `approx` signale un dessin du même mouvement avec un
- * matériel ou une position un peu différents. Les exercices sans dessin fiable n'ont pas d'entrée : seuls les
- * liens vidéo sont proposés.
+ * matériel ou une position un peu différents. Règle : le titre correspond au dessin. Un exercice « (élastique) »
+ * ne montre jamais une poulie, une barre ou des haltères, et un dessin de poulie va sous un titre « poulie ».
+ * Les exercices sans dessin fiable n'ont pas d'entrée : seuls les consignes et les liens vidéo sont proposés.
  */
 interface DemoRef {
   /** Fichiers demos/<file>-1.png et demos/<file>-2.png (un seul dessin : demos/<file>-1.png). */
@@ -32,17 +33,12 @@ const DEMOS: Record<string, DemoRef> = {
   'abductor-machine': { file: '0156' }, // thigh-abductor
   'assisted-pullup-machine': { file: '0087', approx: 'sans assistance' }, // pull-ups
   'back-squat': { file: '0160', approx: 'pieds écartés' }, // wide-stance-squat-with-barbell
-  'band-assisted-pullup': { file: '0087', approx: 'sans élastique' }, // pull-ups
   'band-curl': { file: '0261' }, // quick-alternating-biceps-curls-with-band
-  'band-good-morning': { file: '0101', approx: 'avec une barre' }, // barbell-good-mornings
   'band-hip-abduction': { file: 'wg-banded-seated-hip-abduction', source: 'wg' }, // Workout Guide banded-seated-hip-abduction, images 3 et 1
-  'band-kickback': { file: '0112', approx: 'à la poulie' }, // one-legged-cable-kickback
-  'band-lateral-raise': { file: '0018', approx: 'avec haltères' }, // lateral-dumbbell-raises
-  'band-pull-apart': { file: '0020', approx: 'un bras à la fois' }, // back-flys-exercise-band
-  'band-pulldown': { file: '0096', approx: 'à la poulie' }, // v-bar-pull-down
-  'band-pushdown': { file: '0205', approx: 'à la poulie' }, // triceps-pushdown-with-cable
-  'band-row': { file: '0025', approx: 'à la poulie' }, // seated-cable-rows
-  'band-shoulder-press': { file: 'wg-standing-dumbbell-press', approx: 'avec haltères', source: 'wg' }, // Workout Guide standing-dumbbell-press, images 3 et 1
+  'band-kickback': { file: 'wg-banded-kickback', source: 'wg' }, // Workout Guide banded-kickback, images 3 et 1
+  'band-pull-apart': { file: 'wg-band-pull-apart', source: 'wg' }, // Workout Guide band-pull-apart, images 3 et 1
+  'band-pulldown': { file: 'wg-banded-lat-pulldown', source: 'wg' }, // Workout Guide banded-lat-pulldown, images 3 et 1
+  'band-row': { file: 'wg-banded-row', source: 'wg' }, // Workout Guide banded-row, images 3 et 1
   'band-squat': { file: '0155' }, // squats-with-exercise-bands
   'barbell-hip-thrust': { file: 'wg-hip-thrust', source: 'wg' }, // Workout Guide hip-thrust, images 3 et 1
   'barbell-rdl': { file: '0118' }, // romanian-dead-lift

@@ -22,8 +22,33 @@ describe('démos dessinées', () => {
     expect(d.images[0]).toMatch(/demos\/wg-plank-1\.png$/);
     expect(d.credit).toContain('Workout Guide');
   });
-  it('a un dessin pour tous les exercices sauf ceux sans source libre', () => {
+  it('a un dessin pour tous les exercices sauf ceux sans dessin conforme', () => {
     const without = EXERCISES.filter((e) => !demoFor(e.id)).map((e) => e.id);
-    expect(without.sort()).toEqual(['band-chest-press', 'shadow-boxing']);
+    expect(without.sort()).toEqual([
+      'band-assisted-pullup',
+      'band-chest-press',
+      'band-good-morning',
+      'band-lateral-raise',
+      'band-pushdown',
+      'band-shoulder-press',
+      'shadow-boxing',
+    ]);
+  });
+
+  // Règle : le titre correspond au dessin.
+  const PULLEY_DRAWINGS = ['0025', '0096', '0112', '0205', '0212']; // Everkinetic : dessins à la poulie
+  const BAND_DRAWINGS = ['0155', '0261']; // Everkinetic : dessins avec élastique
+  it('montre un vrai élastique pour les exercices « élastique »', () => {
+    for (const e of EXERCISES.filter((x) => /élastique/i.test(x.name))) {
+      const files = DEMO_FILES[e.id];
+      if (!files) continue;
+      expect(files.every((f) => /^wg-band/.test(f) || BAND_DRAWINGS.some((b) => f.startsWith(b + '-'))), e.name).toBe(true);
+    }
+  });
+  it('met « poulie » dans le titre de chaque exercice dessiné à la poulie', () => {
+    for (const e of EXERCISES) {
+      const files = DEMO_FILES[e.id];
+      if (files?.some((f) => PULLEY_DRAWINGS.some((p) => f.startsWith(p + '-')))) expect(e.name, e.id).toMatch(/poulie/i);
+    }
   });
 });

@@ -31,8 +31,8 @@ Modifications :
   ou montraient un autre mouvement) ; -1.png et -2.png ne correspondent donc pas à frame-1 et frame-2 ;
 - encre (canal de transparence, traits blancs) passée en noir sur fond blanc, après agrandissement ×2 et
   seuillage ;
-- contours doublés fusionnés en un seul trait sur 4 images (curtsy-lunge, banded-pallof-press,
-  mountain-climber, pike-push-up) ;
+- contours doublés fusionnés en un seul trait sur 5 images (curtsy-lunge, banded-pallof-press,
+  mountain-climber, pike-push-up, band-pull-apart) ;
 - sur certaines images, traits épaissis pour égaler l'autre position du même exercice ;
 - recadrées autour du dessin avec une marge, redimensionnées à 640 px maximum et réduites à
   16 niveaux de gris.
