@@ -66,6 +66,27 @@ describe('generateProgram', () => {
     const variants = new Set([1, 2, 3, 4, 5].map(ids));
     expect(variants.size).toBeGreaterThan(1);
   });
+
+  it('donne un programme propre à chaque personne, stable pour une même personne', () => {
+    const profile = { ...base, equipment: ['dumbbells', 'bands'] as Equipment[] };
+    const ids = (p: Profile) => generateProgram(p).sessions.flatMap((s) => s.exercises.map((e) => e.exerciseId)).join();
+    expect(ids(profile)).toBe(ids(profile));
+    const people = Array.from({ length: 10 }, (_, i) => ids({ ...profile, name: `Amie ${i}`, createdAt: `2026-0${(i % 9) + 1}-15T10:00:00.000Z` }));
+    expect(new Set(people).size).toBeGreaterThan(5);
+  });
+
+  it('prévoit du gainage : à chaque séance si c\'est la priorité, sinon au moins une fois par semaine', () => {
+    const isCore = (id: string) => getExercise(id)!.pattern === 'core';
+    for (const equipment of equipments)
+      for (const goal of goals)
+        for (const trainingDays of dayCounts)
+          for (const sessionMinutes of [20, 30, 45, 60]) {
+            const core = generateProgram({ ...base, equipment, goal, trainingDays, sessionMinutes, focus: 'core' });
+            for (const s of core.sessions) expect(s.exercises.some((e) => isCore(e.exerciseId)), `${s.name} ${goal} ${sessionMinutes} min`).toBe(true);
+            const balanced = generateProgram({ ...base, equipment, goal, trainingDays, sessionMinutes });
+            expect(balanced.sessions.some((s) => s.exercises.some((e) => isCore(e.exerciseId)))).toBe(true);
+          }
+  });
 });
 
 describe('progression', () => {

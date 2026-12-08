@@ -219,7 +219,7 @@ function applyFocus(slots: Pattern[], blueprint: SessionBlueprint, focus: Profil
   const s = [...slots];
   if (focus === 'glutes_legs' && blueprint.kind !== 'upper') s.splice(2, 0, 'glute');
   if (focus === 'upper_body' && blueprint.kind === 'full') s.splice(2, 0, 'pull_h', 'shoulders_iso');
-  if (focus === 'core') s.splice(3, 0, 'core');
+  if (focus === 'core') s.splice(2, 0, 'core');
   return s;
 }
 
@@ -251,8 +251,14 @@ interface PickContext {
   usedInProgram: Map<string, number>;
   usedInSession: Set<string>;
   focus: Profile['focus'];
+  goal: Goal;
   hasEquipment: boolean;
   seed: number;
+}
+
+/** Graine propre à la personne : deux profils aux réponses identiques n'ont pas le même programme. */
+function profileSeed(profile: Pick<Profile, 'name' | 'createdAt'>): number {
+  return hash(`${profile.name}|${profile.createdAt}`);
 }
 
 function pickExercise(pattern: Pattern, slotIndex: number, ctx: PickContext, depth = 0): Exercise | undefined {
@@ -277,6 +283,11 @@ function pickExercise(pattern: Pattern, slotIndex: number, ctx: PickContext, dep
     if (ctx.hasEquipment && e.loadable) s += 1.5;
     if (ctx.focus === 'glutes_legs' && e.muscles.includes('fessiers')) s += 1;
     if (ctx.focus === 'upper_body' && (e.muscles.includes('dos') || e.muscles.includes('epaules'))) s += 1;
+    // Objectif : force → polyarticulaires chargés ; prise de muscle → monoarticulaires en complément (ACSM, 2009) ;
+    // perte de poids et forme → polyarticulaires, qui sollicitent plus de muscles à la fois.
+    if (ctx.goal === 'strength' && e.compound && e.loadable) s += 1;
+    if (ctx.goal === 'build_muscle' && slotIndex >= 2 && !e.compound) s += 0.75;
+    if ((ctx.goal === 'lose_fat' || ctx.goal === 'fitness') && e.compound) s += 0.75;
     s -= (ctx.usedInProgram.get(e.id) ?? 0) * 3;
     s += (hash(e.id + ':' + ctx.seed) % 100) / 100; // départage déterministe, varie avec la graine
     return s;
@@ -296,12 +307,15 @@ function warmupFor(kind: SessionBlueprint['kind'], profile: Profile): string[] {
   return [cardio, mobility, '1 à 2 séries légères du premier exercice'];
 }
 
-function finisherFor(profile: Profile, pool: Exercise[]): string | undefined {
+function finisherFor(profile: Profile, pool: Exercise[], seed = 0): string | undefined {
   if (profile.goal !== 'lose_fat' && profile.goal !== 'fitness' && profile.goal !== 'tone') return undefined;
   if (profile.sessionMinutes < 30) return undefined;
   const cond = pool.filter((e) => e.pattern === 'conditioning' && e.level <= MAX_LEVEL[profile.experience] + (profile.experience === 'beginner' ? 0 : 1));
   if (!cond.length) return undefined;
-  const names = cond.slice(0, 4).map((e) => e.name.toLowerCase());
+  const names = [...cond]
+    .sort((a, b) => hash(a.id + ':' + seed) - hash(b.id + ':' + seed))
+    .slice(0, 4)
+    .map((e) => e.name.toLowerCase());
   return `Finisher cardio (optionnel, ~8 min) : 30 s d'effort / 30 s de récupération en alternant ${names.join(', ')}.`;
 }
 
@@ -328,6 +342,7 @@ function fillSession(
   blueprint: SessionBlueprint,
   profile: Profile,
   ctx: PickContext,
+  ensureCore = false,
 ): PlannedExercise[] {
   const budget = profile.sessionMinutes - 7 - (finisherFor(profile, ctx.pool) ? 8 : 0);
   const slots = applyFocus(blueprint.slots, blueprint, profile.focus);
@@ -349,6 +364,23 @@ function fillSession(
     used += minutes;
     ctx.usedInSession.add(ex.id);
     ctx.usedInProgram.set(ex.id, (ctx.usedInProgram.get(ex.id) ?? 0) + 1);
+  }
+
+  // Gainage garanti : la durée est souvent remplie avant l'emplacement prévu pour le gainage.
+  // On l'ajoute en fin de séance, à la place du dernier exercice complémentaire s'il n'y a plus de temps.
+  if (ensureCore && !result.some((p) => getExercise(p.exerciseId)?.pattern === 'core')) {
+    const core = pickExercise('core', result.length, ctx);
+    if (core) {
+      const p: PlannedExercise = { uid: uid(), exerciseId: core.id, ...prescribe(core, result.length, profile) };
+      if (result.length > 3 && used + estimateExerciseMinutes(p) > budget) {
+        const removed = result.pop()!;
+        ctx.usedInSession.delete(removed.exerciseId);
+        ctx.usedInProgram.set(removed.exerciseId, (ctx.usedInProgram.get(removed.exerciseId) ?? 1) - 1);
+      }
+      result.push(p);
+      ctx.usedInSession.add(core.id);
+      ctx.usedInProgram.set(core.id, (ctx.usedInProgram.get(core.id) ?? 0) + 1);
+    }
   }
   return fitToBudget(result, budget);
 }
@@ -373,7 +405,7 @@ function fitToBudget(list: PlannedExercise[], budget: number): PlannedExercise[]
   return list;
 }
 
-export function generateProgram(profile: Profile, seed = 0, now = new Date()): Program {
+export function generateProgram(profile: Profile, seed = profileSeed(profile), now = new Date()): Program {
   const pool = availableExercises(profile);
   const split = chooseSplit(profile);
   const ctx: PickContext = {
@@ -382,17 +414,19 @@ export function generateProgram(profile: Profile, seed = 0, now = new Date()): P
     usedInProgram: new Map(),
     usedInSession: new Set(),
     focus: profile.focus,
+    goal: profile.goal,
     hasEquipment: profile.equipment.some((e) => e !== 'bodyweight'),
     seed,
   };
 
-  const finisher = finisherFor(profile, pool);
-  const sessions: SessionTemplate[] = split.blueprints.map((bp) => ({
+  const finisher = finisherFor(profile, pool, seed);
+  // Gainage : à chaque séance si c'est la zone prioritaire, sinon une séance sur deux (au moins une par semaine).
+  const sessions: SessionTemplate[] = split.blueprints.map((bp, i) => ({
     id: uid(),
     name: bp.name,
     description: bp.description,
     warmup: warmupFor(bp.kind, profile),
-    exercises: fillSession(bp, profile, ctx),
+    exercises: fillSession(bp, profile, ctx, profile.focus === 'core' || i % 2 === 1 || split.blueprints.length === 1),
     finisher: bp.kind === 'metabolic' ? undefined : finisher,
   }));
 
