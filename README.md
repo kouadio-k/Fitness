@@ -10,7 +10,9 @@ Tout fonctionne dans le navigateur, **sans compte ni serveur** : les données s'
 
 **Programme généré automatiquement**
 - Découpage adapté au nombre de séances : full body (1-3 j), haut/bas (4 j), haut/bas + séance bonus (5 j), poussée/tirage/jambes (6 j).
-- Exercices choisis dans une bibliothèque de 91 exercices selon le matériel, le niveau et les zones sensibles, avec consignes techniques.
+- Exercices choisis dans une bibliothèque de 91 exercices selon le matériel, le niveau, les zones sensibles, la zone prioritaire et l'objectif (force : polyarticulaires chargés ; prise de muscle : monoarticulaires en complément ; perte de poids et forme : polyarticulaires), avec consignes techniques.
+- Programme propre à chaque personne : deux profils aux réponses identiques n'obtiennent pas le même programme ; il reste stable tant que le profil ne change pas.
+- Gainage garanti : à chaque séance si « Ventre & gainage » est la zone prioritaire, sinon une séance sur deux.
 - Séries, répétitions et temps de repos selon l'objectif ; nombre d'exercices ajusté à la durée souhaitée.
 - Cycle de 4 semaines (semaine 3 un peu plus de volume, semaine 4 allégée).
 - Possibilité de générer une autre variante, de modifier chaque séance (remplacer, ajouter, réordonner un exercice, changer séries/répétitions/repos) et de créer ses propres séances.
